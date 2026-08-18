@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Terry's Family Japanese</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'Noto Sans JP', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .mode-btn { touch-action: manipulation; }
+        .transform { transition: transform 0.15s ease; }
+        .active\:scale-95:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+<div id="app" class="min-h-screen">
+  <!-- Header -->
+  <div class="bg-teal-700 text-white p-4 shadow-lg sticky top-0 z-10">
+    <div class="flex items-center justify-between max-w-2xl mx-auto">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">🇯🇵 Terry's Family Japanese</h1>
+        <p class="text-teal-100 text-xs">N5→N4 • Akita • Jiji • Bubba • Kaito & Eita</p>
+      </div>
+      <div class="text-right">
+        <div class="text-2xl font-bold" id="streak">🔥 0</div>
+        <div class="text-xs text-teal-200">day streak</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-2xl mx-auto p-4 space-y-4 pb-24">
+
+    <!-- Mode Selector -->
+    <div class="grid grid-cols-4 gap-2">
+      <button onclick="setMode('family')" id="btn-family" class="mode-btn bg-teal-600 text-white p-3 rounded-xl font-semibold text-sm shadow transition">
+        🏠 Family<br><span class="text-xs opacity-80">Real talk</span>
+      </button>
+      <button onclick="setMode('n5')" id="btn-n5" class="mode-btn bg-white text-stone-600 p-3 rounded-xl font-semibold text-sm shadow border-2 border-transparent hover:border-teal-300 transition">
+        📗 N5<br><span class="text-xs opacity-80">800 words</span>
+      </button>
+      <button onclick="setMode('n4')" id="btn-n4" class="mode-btn bg-white text-stone-600 p-3 rounded-xl font-semibold text-sm shadow border-2 border-transparent hover:border-teal-300 transition">
+        📘 N4<br><span class="text-xs opacity-80">1,500 words</span>
+      </button>
+      <button onclick="setMode('panic')" id="btn-panic" class="mode-btn bg-white text-stone-600 p-3 rounded-xl font-semibold text-sm shadow border-2 border-transparent hover:border-teal-300 transition">
+        🆘 Panic<br><span class="text-xs opacity-80">I'm stuck!</span>
+      </button>
+    </div>
+
+    <!-- Progress -->
+    <div class="bg-white rounded-xl p-4 shadow-sm border border-stone-200">
+      <div class="flex justify-between text-sm mb-1">
+        <span class="font-semibold text-stone-600">Session Progress</span>
+        <span class="text-teal-600 font-bold" id="progress-text">0/5</span>
+      </div>
+      <div class="w-full bg-stone-200 rounded-full h-3">
+        <div id="progress-bar" class="bg-teal-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <p class="text-xs text-stone-500 mt-2">💡 One card = one win. Close the app after 5. Seriously.</p>
+    </div>
+
+    <!-- Main Card -->
+    <div id="card-container" class="bg-white rounded-2xl shadow-lg border-2 border-teal-100 overflow-hidden">
+      <div class="bg-teal-50 p-4 border-b border-teal-100">
+        <div class="flex items-center justify-between">
+          <span id="category-badge" class="bg-teal-200 text-teal-800 text-xs font-bold px-2 py-1 rounded-full">FAMILY</span>
+          <span id="card-counter" class="text-stone-400 text-sm font-mono">1 / 12</span>
+        </div>
+      </div>
+
+      <div class="p-6 text-center space-y-4">
+        <div id="scene-icon" class="text-6xl mb-2">👴</div>
+
+        <div class="bg-stone-100 rounded-lg p-3">
+          <p id="english-text" class="text-lg font-medium text-stone-700">"Good morning, Jiji"</p>
+        </div>
+
+        <!-- Japanese Reveal -->
+        <div id="japanese-reveal" class="hidden space-y-2">
+          <div class="bg-teal-50 border-2 border-teal-200 rounded-xl p-4">
+            <p id="japanese-text" class="text-3xl font-bold text-teal-800 mb-1">おはよう、じじ</p>
+            <p id="romaji-text" class="text-lg text-stone-500 font-mono">Ohayou, Jiji</p>
+          </div>
+          <div class="flex justify-center gap-2 flex-wrap">
+            <button onclick="speakCurrent()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full font-semibold shadow transition flex items-center gap-2">
+              🔊 Listen
+            </button>
+            <button onclick="slowSpeak()" class="bg-blue-400 hover:bg-blue-500 text-white px-4 py-2 rounded-full font-semibold shadow transition text-sm">
+              🐢 Slow
+            </button>
+            <button onclick="soundOut()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-full font-semibold shadow transition text-sm">
+              🔡 Sound Out
+            </button>
+          </div>
+        </div>
+
+        <div id="action-area" class="space-y-3 pt-2">
+          <button onclick="revealAnswer()" id="reveal-btn" class="w-full bg-teal-600 hover:bg-teal-700 text-white text-lg font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95">
+            🎯 Show Me
+          </button>
+
+          <div id="rating-buttons" class="hidden grid grid-cols-3 gap-2">
+            <button onclick="rateCard('again')" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold py-3 rounded-xl border-2 border-red-200 transition">
+              😵 Again<br><span class="text-xs font-normal">&lt;1 min</span>
+            </button>
+            <button onclick="rateCard('hard')" class="bg-yellow-100 hover:bg-yellow-200 text-yellow-700 font-bold py-3 rounded-xl border-2 border-yellow-200 transition">
+              😅 Hard<br><span class="text-xs font-normal">5 min</span>
+            </button>
+            <button onclick="rateCard('easy')" class="bg-green-100 hover:bg-green-200 text-green-700 font-bold py-3 rounded-xl border-2 border-green-200 transition">
+              😎 Got it!<br><span class="text-xs font-normal">1 day</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Context Box -->
+    <div id="context-box" class="bg-amber-50 rounded-xl border-2 border-amber-200 p-4">
+      <h3 class="font-bold text-amber-800 mb-1">🏠 Family Context</h3>
+      <p id="context-text" class="text-sm text-amber-900">Say this when you see Jiji in the morning. Casual and warm — perfect for family.</p>
+    </div>
+
+    <!-- N5/N4 Info Panel -->
+    <div id="n-info" class="bg-indigo-50 rounded-xl border-2 border-indigo-200 p-4 hidden">
+      <h3 class="font-bold text-indigo-800 mb-2">📚 JLPT Info</h3>
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <div class="bg-white rounded p-2">
+          <span class="text-indigo-600 font-bold">Kanji:</span>
+          <span id="n-kanji" class="text-stone-700"></span>
+        </div>
+        <div class="bg-white rounded p-2">
+          <span class="text-indigo-600 font-bold">Meaning:</span>
+          <span id="n-meaning" class="text-stone-700"></span>
+        </div>
+        <div class="bg-white rounded p-2 col-span-2">
+          <span class="text-indigo-600 font-bold">Example:</span>
+          <span id="n-example" class="text-stone-700"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Speaking Practice -->
+    <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-4">
+      <h3 class="font-bold text-stone-700 mb-2 flex items-center gap-2">
+        🎤 Try Speaking
+        <span class="text-xs font-normal text-stone-500">(No judgment — just make noise!)</span>
+      </h3>
+      <button onclick="startListening()" id="mic-btn" class="w-full bg-stone-800 hover:bg-stone-900 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
+        🎙️ Hold to Speak
+      </button>
+      <p id="speech-feedback" class="text-sm text-stone-500 mt-2 text-center hidden"></p>
+    </div>
+
+    <!-- ADHD Hacks -->
+    <div class="bg-rose-50 rounded-xl border-2 border-rose-200 p-4">
+      <h3 class="font-bold text-rose-800 mb-2">🧠 Terry's ADHD Hacks</h3>
+      <ul class="text-sm text-rose-900 space-y-1">
+        <li>• <b>Sound first, kanji second.</b> Say it 5 times before you look at the characters.</li>
+        <li>• <b>Use it THIS WEEK.</b> Text Hiroko one new phrase. Real use = real memory.</li>
+        <li>• <b>One card = done.</b> Don't chase perfection. Chase repetition.</li>
+        <li>• <b>Speak to Kaito & Eita.</b> They'll correct you gently and love you for trying.</li>
+        <li>• <b>Forget the JLPT pressure.</b> You're learning to talk to family, not pass a test.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Celebration -->
+  <div id="celebration" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-2xl p-8 text-center max-w-sm mx-4 shadow-2xl">
+      <div class="text-6xl mb-4">🎉</div>
+      <h2 class="text-2xl font-bold text-teal-800 mb-2">Round Complete!</h2>
+      <p class="text-stone-600 mb-4">You did it. Close the app. Go message Hiroko. You're awesome.</p>
+      <div class="text-4xl mb-4">🍻🗾</div>
+      <button onclick="closeCelebration()" class="bg-teal-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-teal-700 transition">
+        お疲れ！ (Close)
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const decks = {
+  family: [
+    { en: "Good morning, Jiji", jp: "おはよう、じじ", romaji: "Ohayou, Jiji", icon: "👴", cat: "Jiji", tip: "Say this when you see Jiji in the morning. Casual and warm — perfect for family." },
+    { en: "Good morning, Bubba", jp: "おはよう、ばあば", romaji: "Ohayou, Baaba", icon: "👵", cat: "Bubba", tip: "Bubba will probably offer you tea immediately after this." },
+    { en: "How are you, Jiji?", jp: "じじ、元気？", romaji: "Jiji, genki?", icon: "💬", cat: "Jiji", tip: "Drop the 'desu ka' — family talks casual. Genki = healthy/energetic." },
+    { en: "I'm home!", jp: "ただいま", romaji: "Tadaima", icon: "🏠", cat: "HOME", tip: "Say when entering the house. Everyone will shout 'Okaeri!' back." },
+    { en: "Welcome back", jp: "おかえり", romaji: "Okaeri", icon: "🚪", cat: "HOME", tip: "Say to Jiji or Bubba when THEY come home." },
+    { en: "Good night, everyone", jp: "おやすみ、みんな", romaji: "Oyasumi, minna", icon: "😴", cat: "EVENING", tip: "Minna = everyone. Sweet way to end the day." },
+    { en: "Hiroko, you look beautiful", jp: "ひろこ、きれいだね", romaji: "Hiroko, kirei da ne", icon: "💖", cat: "Hiroko", tip: "Kirei = beautiful/clean. Da ne = casual 'isn't it?' She'll love this." },
+    { en: "Thank you for the meal (casual)", jp: "ごちそうさま", romaji: "Gochisousama", icon: "🍚", cat: "MEALS", tip: "Say after eating, especially if Hiroko or Bubba cooked." },
+    { en: "It was delicious!", jp: "おいしかった！", romaji: "Oishikatta!", icon: "😋", cat: "MEALS", tip: "Past tense of oishii. Use this EVERY time at yakiniku." },
+    { en: "Shall we go to Yakiniku King?", jp: "焼肉キング行こうか？", romaji: "Yakiniku Kingu ikou ka?", icon: "🥩", cat: "AKITA", tip: "Ikou ka = 'shall we go?' Perfect for suggesting dinner." },
+    { en: "Kaito, you're so smart!", jp: "かいと、頭いいね！", romaji: "Kaito, atama ii ne!", icon: "🧠", cat: "PRAISE", tip: "Atama ii = smart/head is good. Big praise for kids." },
+    { en: "Eita, good job!", jp: "えいた、がんばったね！", romaji: "Eita, ganbatta ne!", icon: "⭐", cat: "PRAISE", tip: "Ganbatta = you tried hard / good effort. Better than just 'good job'." },
+    { en: "I'm proud of you (both)", jp: "誇りに思うよ", romaji: "Hokori ni omou yo", icon: "🏆", cat: "PRAISE", tip: "Deep phrase — save for real moments. The boys will remember this." },
+    { en: "You're growing so fast!", jp: "大きくなったね！", romaji: "Ookiku natta ne!", icon: "📏", cat: "PRAISE", tip: "Classic thing grandparents say. Works for you too as dad." },
+    { en: "Let's play together", jp: "一緒に遊ぼう", romaji: "Issho ni asobou", icon: "🎮", cat: "PLAY", tip: "Issho ni = together. Asobou = let's play." },
+    { en: "Shinchan, you're drinking again?", jp: "しーちゃん、また飲んでる？", romaji: "Shiichan, mata nonderu?", icon: "🍺", cat: "TEASING", tip: "Mata = again. Nonderu = drinking. Gentle teasing over beer." },
+    { en: "You're funny, Shinchan", jp: "しーちゃん、面白いね", romaji: "Shiichan, omoshiroi ne", icon: "😂", cat: "TEASING", tip: "Omoshiroi = funny/interesting. Good buddy phrase." },
+    { en: "Let's go fishing together", jp: "一緒に釣り行こうよ", romaji: "Issho ni tsuri ikou yo", icon: "🎣", cat: "FISHING", tip: "Tsuri = fishing. Ikou yo = let's go (enthusiastic)." },
+    { en: "Did you catch anything?", jp: "何か釣れた？", romaji: "Nanika tsureta?", icon: "🐟", cat: "FISHING", tip: "Nanika = anything. Tsureta = caught (past)." },
+    { en: "Akiko, how are the kids?", jp: "あきこ、子供たち元気？", romaji: "Akiko, kodomotachi genki?", icon: "👩", cat: "SISTERS", tip: "Kodomotachi = children (plural). Genki = healthy." },
+    { en: "Yuko, long time no see!", jp: "ゆうこ、久しぶり！", romaji: "Yuko, hisashiburi!", icon: "🤗", cat: "SISTERS", tip: "Hisashiburi = long time no see. Essential for reunions." },
+    { en: "What car do you like?", jp: "どんな車が好き？", romaji: "Donna kuruma ga suki?", icon: "🚗", cat: "CARS", tip: "Donna = what kind. Kuruma = car. Suki = like." },
+    { en: "That car is cool!", jp: "その車、かっこいい！", romaji: "Sono kuruma, kakkoii!", icon: "🏎️", cat: "CARS", tip: "Kakkoii = cool/stylish. Universal guy compliment." },
+    { en: "Do you like yakiniku?", jp: "焼肉好き？", romaji: "Yakiniku suki?", icon: "🥓", cat: "FOOD", tip: "Drop particles in casual speech. Suki? = Do you like?" },
+    { en: "All you can eat!", jp: "食べ放題！", romaji: "Tabehoudai!", icon: "🍖", cat: "FOOD", tip: "Tabehoudai = all-you-can-eat. Yakiniku King's magic words." },
+    { en: "I'm full", jp: "お腹いっぱい", romaji: "Onaka ippai", icon: "🫃", cat: "FOOD", tip: "Onaka ippai = stomach is full. Say after yakiniku." },
+    { en: "The weather is nice today", jp: "今日、いい天気だね", romaji: "Kyou, ii tenki da ne", icon: "☀️", cat: "WEATHER", tip: "Tenki = weather. Classic small talk opener." },
+    { en: "It's cold in Akita!", jp: "秋田、寒いね！", romaji: "Akita, samui ne!", icon: "❄️", cat: "AKITA", tip: "Samui = cold. Akita is famous for heavy snow." },
+    { en: "Please speak slowly", jp: "ゆっくり話して", romaji: "Yukkuri hanashite", icon: "🐢", cat: "SURVIVAL", tip: "Lifesaver. Say this anytime you're lost." },
+    { en: "I don't understand", jp: "わからない", romaji: "Wakaranai", icon: "😵‍💫", cat: "SURVIVAL", tip: "It's OK. Say it with a smile. Family will help." },
+    { en: "One more time, please", jp: "もう一度、お願い", romaji: "Mou ichido, onegai", icon: "🔁", cat: "SURVIVAL", tip: "Mou ichido = one more time. Onegai = please (casual)." },
+    { en: "What does this mean?", jp: "これ、どういう意味？", romaji: "Kore, douiu imi?", icon: "❓", cat: "SURVIVAL", tip: "Douiu imi = what meaning. Point at anything." },
+    { en: "Hiroko, help!", jp: "ひろこ、助けて！", romaji: "Hiroko, tasukete!", icon: "🆘", cat: "SURVIVAL", tip: "Tasukete = help me. For when you're truly stuck." },
+  ],
+
+  n5: [
+    { en: "Person / People", jp: "人", romaji: "hito", icon: "🧑", cat: "N5 KANJI", tip: "Looks like a person walking. N5 #1 kanji.", kanji: "人", meaning: "person", example: "日本人 (nihonjin) = Japanese person" },
+    { en: "Day / Sun", jp: "日", romaji: "hi / nichi", icon: "☀️", cat: "N5 KANJI", tip: "Looks like the sun with a line through it.", kanji: "日", meaning: "day, sun", example: "今日 (kyou) = today" },
+    { en: "Big", jp: "大きい", romaji: "ookii", icon: "📏", cat: "N5 WORD", tip: "人 with arms spread wide = BIG.", kanji: "大", meaning: "big", example: "大きい車 (ookii kuruma) = big car" },
+    { en: "Small", jp: "小さい", romaji: "chiisai", icon: "🤏", cat: "N5 WORD", tip: "Opposite of big. Small arms.", kanji: "小", meaning: "small", example: "小さい魚 (chiisai sakana) = small fish" },
+    { en: "Mountain", jp: "山", romaji: "yama", icon: "⛰️", cat: "N5 KANJI", tip: "Looks like three peaks. You know this one!", kanji: "山", meaning: "mountain", example: "富士山 (Fujisan) = Mt. Fuji" },
+    { en: "River", jp: "川", romaji: "kawa", icon: "🌊", cat: "N5 KANJI", tip: "You already know this! Three flowing lines.", kanji: "川", meaning: "river", example: "川で釣り (kawa de tsuri) = fishing in the river" },
+    { en: "East", jp: "東", romaji: "higashi", icon: "🌅", cat: "N5 KANJI", tip: "Sun (日) rising through trees. East = sunrise.", kanji: "東", meaning: "east", example: "東京 (Toukyou) = Tokyo" },
+    { en: "West", jp: "西", romaji: "nishi", icon: "🌇", cat: "N5 KANJI", tip: "You know this! West = sunset.", kanji: "西", meaning: "west", example: "西田 (Nishida) = Nishida (surname)" },
+    { en: "Car", jp: "車", romaji: "kuruma", icon: "🚗", cat: "N5 WORD", tip: "Looks like a car from above (wheels + body).", kanji: "車", meaning: "car, vehicle", example: "車が好き (kuruma ga suki) = I like cars" },
+    { en: "Eat", jp: "食べる", romaji: "taberu", icon: "🍽️", cat: "N5 WORD", tip: "Top part looks like a roof over food.", kanji: "食", meaning: "eat, food", example: "食べ放題 (tabehoudai) = all-you-can-eat" },
+    { en: "Drink", jp: "飲む", romaji: "nomu", icon: "🍺", cat: "N5 WORD", tip: "Left side is 'eat' (食), right is 'lack' — eating liquid.", kanji: "飲", meaning: "drink", example: "ビールを飲む (biiru wo nomu) = drink beer" },
+    { en: "See / Watch", jp: "見る", romaji: "miru", icon: "👀", cat: "N5 WORD", tip: "Looks like an eye (目) on legs.", kanji: "見", meaning: "see, look", example: "テレビを見る (terebi wo miru) = watch TV" },
+    { en: "Listen / Hear", jp: "聞く", romaji: "kiku", icon: "👂", cat: "N5 WORD", tip: "Door (門) + ear (耳) = listening at the door.", kanji: "聞", meaning: "hear, ask", example: "音楽を聞く (ongaku wo kiku) = listen to music" },
+    { en: "Speak / Talk", jp: "話す", romaji: "hanasu", icon: "🗣️", cat: "N5 WORD", tip: "Speech (言) + tongue (舌) = talking.", kanji: "話", meaning: "speak, story", example: "日本語を話す (nihongo wo hanasu) = speak Japanese" },
+    { en: "Go", jp: "行く", romaji: "iku", icon: "🚶", cat: "N5 WORD", tip: "Crossroads (行) = going somewhere.", kanji: "行", meaning: "go", example: "秋田に行く (Akita ni iku) = go to Akita" },
+    { en: "Come", jp: "来る", romaji: "kuru", icon: "🏃", cat: "N5 WORD", tip: "Tree (木) with two lines = coming toward you.", kanji: "来", meaning: "come", example: "来てください (kite kudasai) = please come" },
+    { en: "New", jp: "新しい", romaji: "atarashii", icon: "✨", cat: "N5 WORD", tip: "Stand (立) + tree (木) + axe = cutting fresh wood.", kanji: "新", meaning: "new", example: "新しい車 (atarashii kuruma) = new car" },
+    { en: "Old", jp: "古い", romaji: "furui", icon: "🏛️", cat: "N5 WORD", tip: "Ten (十) + mouth (口) = old stories passed down.", kanji: "古", meaning: "old", example: "古い家 (furui ie) = old house" },
+    { en: "Water", jp: "水", romaji: "mizu", icon: "💧", cat: "N5 KANJI", tip: "Looks like water splashing. You know this!", kanji: "水", meaning: "water", example: "水を飲む (mizu wo nomu) = drink water" },
+    { en: "Fire", jp: "火", romaji: "hi", icon: "🔥", cat: "N5 KANJI", tip: "Looks like flames. Yakiniku needs this!", kanji: "火", meaning: "fire", example: "火曜日 (kayoubi) = Tuesday (fire day)" },
+  ],
+
+  n4: [
+    { en: "Experience", jp: "経験", romaji: "keiken", icon: "🎓", cat: "N4 WORD", tip: "Go (経) + test (験) = things you've gone through.", kanji: "経験", meaning: "experience", example: "釣りの経験 (tsuri no keiken) = fishing experience" },
+    { en: "Reason", jp: "理由", romaji: "riyuu", icon: "🤔", cat: "N4 WORD", tip: "Push (理) + cause (由) = the reason why.", kanji: "理由", meaning: "reason", example: "理由を話す (riyuu wo hanasu) = tell the reason" },
+    { en: "Opinion", jp: "意見", romaji: "iken", icon: "💭", cat: "N4 WORD", tip: "Mind (意) + see (見) = what your mind sees.", kanji: "意見", meaning: "opinion", example: "意見を言う (iken wo iu) = give an opinion" },
+    { en: "Society", jp: "社会", romaji: "shakai", icon: "🏙️", cat: "N4 WORD", tip: "Company (社) + meet (会) = society.", kanji: "社会", meaning: "society", example: "社会人 (shakaijin) = working adult" },
+    { en: "Culture", jp: "文化", romaji: "bunka", icon: "🎎", cat: "N4 WORD", tip: "Writing (文) + change (化) = culture evolves through writing.", kanji: "文化", meaning: "culture", example: "日本文化 (nihon bunka) = Japanese culture" },
+    { en: "Habit / Custom", jp: "習慣", romaji: "shuukan", icon: "🔄", cat: "N4 WORD", tip: "Learn (習) + usual (慣) = habits you learned.", kanji: "習慣", meaning: "habit, custom", example: "朝の習慣 (asa no shuukan) = morning habit" },
+    { en: "Easy / Simple", jp: "簡単", romaji: "kantan", icon: "✅", cat: "N4 WORD", tip: "Simple (簡) + single (単) = easy.", kanji: "簡単", meaning: "easy, simple", example: "簡単な問題 (kantan na mondai) = easy problem" },
+    { en: "Necessary", jp: "必要", romaji: "hitsuyou", icon: "📌", cat: "N4 WORD", tip: "Must (必) + need (要) = necessary.", kanji: "必要", meaning: "necessary", example: "必要ない (hitsuyou nai) = not necessary" },
+    { en: "Dangerous", jp: "危険", romaji: "kiken", icon: "⚠️", cat: "N4 WORD", tip: "Danger (危) + risk (険) = dangerous.", kanji: "危険", meaning: "dangerous", example: "危険な道 (kiken na michi) = dangerous road" },
+    { en: "Amazing / Wow", jp: "すごい", romaji: "sugoi", icon: "🤩", cat: "N4 WORD", tip: "Casual power word. Use for everything impressive.", kanji: "凄い", meaning: "amazing, terrible", example: "すごい車 (sugoi kuruma) = amazing car" },
+    { en: "Rare / Unusual", jp: "珍しい", romaji: "mezurashii", icon: "🦄", cat: "N4 WORD", tip: "King (珍) = rare treasure. For rare fish catches!", kanji: "珍しい", meaning: "rare, unusual", example: "珍しい魚 (mezurashii sakana) = rare fish" },
+    { en: "Correct / Right", jp: "正しい", romaji: "tadashii", icon: "✔️", cat: "N4 WORD", tip: "Stop (止) + one (一) = correct path.", kanji: "正しい", meaning: "correct, right", example: "正しい答え (tadashii kotae) = correct answer" },
+    { en: "Decide", jp: "決める", romaji: "kimeru", icon: "🎯", cat: "N4 VERB", tip: "Water (氵) + decide (決) = making a decision.", kanji: "決める", meaning: "to decide", example: "時間を決める (jikan wo kimeru) = decide the time" },
+    { en: "Be decided", jp: "決まる", romaji: "kimaru", icon: "📅", cat: "N4 VERB", tip: "Same kanji, but things decide themselves.", kanji: "決まる", meaning: "to be decided", example: "予定が決まった (yotei ga kimatta) = plans are decided" },
+    { en: "Change (something)", jp: "変える", romaji: "kaeru", icon: "🔄", cat: "N4 VERB", tip: "You change something actively.", kanji: "変える", meaning: "to change (transitive)", example: "予定を変える (yotei wo kaeru) = change plans" },
+    { en: "Change (by itself)", jp: "変わる", romaji: "kawaru", icon: "🌅", cat: "N4 VERB", tip: "Things change on their own. Weather changes.", kanji: "変わる", meaning: "to change (intransitive)", example: "天気が変わった (tenki ga kawatta) = weather changed" },
+    { en: "Break (something)", jp: "壊す", romaji: "kowasu", icon: "💥", cat: "N4 VERB", tip: "You break it = transitive.", kanji: "壊す", meaning: "to break (transitive)", example: "車を壊す (kuruma wo kowasu) = break the car" },
+    { en: "Break (by itself)", jp: "壊れる", romaji: "kowareru", icon: "🔧", cat: "N4 VERB", tip: "It breaks = intransitive. Car breaks down.", kanji: "壊れる", meaning: "to break (intransitive)", example: "車が壊れた (kuruma ga kowareta) = car broke down" },
+    { en: "To receive (humble)", jp: "いただく", romaji: "itadaku", icon: "🙏", cat: "N4 KEIGO", tip: "Humble form of 'receive'. Use for food! Itadakimasu!", kanji: "頂く", meaning: "to receive (humble)", example: "いただきます (itadakimasu) = I humbly receive" },
+    { en: "To eat/drink (honorific)", jp: "召し上がる", romaji: "meshiagaru", icon: "🍽️", cat: "N4 KEIGO", tip: "For Jiji and Bubba. Respectful way to say 'eat'.", kanji: "召し上がる", meaning: "to eat/drink (honorific)", example: "お茶を召し上がる (ocha wo meshiagaru) = drink tea (respectful)" },
+  ],
+
+  panic: [
+    { en: "Please speak slowly", jp: "ゆっくり話してください", romaji: "Yukkuri hanashite kudasai", icon: "🐢", cat: "PANIC", tip: "Polite version. Use with strangers." },
+    { en: "I don't understand", jp: "わかりません", romaji: "Wakarimasen", icon: "😵‍💫", cat: "PANIC", tip: "Polite 'I don't get it.' Essential." },
+    { en: "Please say it again", jp: "もう一度言ってください", romaji: "Mou ichido itte kudasai", icon: "🔁", cat: "PANIC", tip: "Itte = say. Kudasai = please." },
+    { en: "What does ___ mean?", jp: "___はどういう意味ですか？", romaji: "___ wa douiu imi desu ka?", icon: "❓", cat: "PANIC", tip: "Point at ANY word. Fill in the blank." },
+    { en: "I don't know that word", jp: "その言葉、知りません", romaji: "Sono kotoba, shirimasen", icon: "📖", cat: "PANIC", tip: "Kotoba = word. Shirimasen = don't know." },
+    { en: "Can you write it?", jp: "書いてもらえますか？", romaji: "Kaite moraemasu ka?", icon: "✍️", cat: "PANIC", tip: "Ask them to write the kanji. Lifesaver." },
+    { en: "Hiroko, help me!", jp: "ひろこ、助けて！", romaji: "Hiroko, tasukete!", icon: "🆘", cat: "PANIC", tip: "For when you're drowning in conversation." },
+    { en: "Just a moment", jp: "ちょっと待って", romaji: "Chotto matte", icon: "⏱️", cat: "PANIC", tip: "Buy time to think. Very natural." },
+    { en: "Is that right?", jp: "そうですか？", romaji: "Sou desu ka?", icon: "🤷", cat: "PANIC", tip: "Say this when you have no idea what they said. Buys time." },
+    { en: "Really?!", jp: "本当？！", romaji: "Hontou?!", icon: "😲", cat: "PANIC", tip: "Universal reaction. Works for good AND bad news." },
+  ]
+};
+
+let currentMode = 'family';
+let currentDeck = [];
+let currentIndex = 0;
+let progress = 0;
+let streak = 0;
+let lastDate = null;
+let today = new Date().toDateString();
+
+try {
+  streak = parseInt(localStorage.getItem('terry_streak') || '0');
+  lastDate = localStorage.getItem('terry_lastdate');
+} catch(e) {
+  console.log('localStorage not available');
+}
+
+if (lastDate !== today) {
+  if (lastDate) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (lastDate === yesterday.toDateString()) {
+      streak++;
+    } else {
+      streak = 1;
+    }
+  } else {
+    streak = 1;
+  }
+  try {
+    localStorage.setItem('terry_streak', streak);
+    localStorage.setItem('terry_lastdate', today);
+  } catch(e) {}
+}
+document.getElementById('streak').textContent = '🔥 ' + streak;
+
+function setMode(mode) {
+  currentMode = mode;
+  ['family','n5','n4','panic'].forEach(m => {
+    const btn = document.getElementById('btn-'+m);
+    if (m === mode) {
+      btn.className = 'mode-btn bg-teal-600 text-white p-3 rounded-xl font-semibold text-sm shadow transition';
+    } else {
+      btn.className = 'mode-btn bg-white text-stone-600 p-3 rounded-xl font-semibold text-sm shadow border-2 border-transparent hover:border-teal-300 transition';
+    }
+  });
+
+  currentDeck = [...decks[mode]].sort(() => Math.random() - 0.5);
+  currentIndex = 0;
+  progress = 0;
+  updateProgress();
+  loadCard();
+}
+
+function loadCard() {
+  if (currentIndex >= currentDeck.length) {
+    showCelebration();
+    return;
+  }
+
+  const card = currentDeck[currentIndex];
+  document.getElementById('category-badge').textContent = card.cat;
+  document.getElementById('card-counter').textContent = (currentIndex + 1) + ' / ' + currentDeck.length;
+  document.getElementById('scene-icon').textContent = card.icon;
+  document.getElementById('english-text').textContent = '"' + card.en + '"';
+  document.getElementById('japanese-text').textContent = card.jp;
+  document.getElementById('romaji-text').textContent = card.romaji;
+
+  document.getElementById('context-text').textContent = card.tip || "Practice this phrase!";
+
+  const nInfo = document.getElementById('n-info');
+  if ((currentMode === 'n5' || currentMode === 'n4') && card.kanji) {
+    document.getElementById('n-kanji').textContent = card.kanji;
+    document.getElementById('n-meaning').textContent = card.meaning;
+    document.getElementById('n-example').textContent = card.example;
+    nInfo.classList.remove('hidden');
+  } else {
+    nInfo.classList.add('hidden');
+  }
+
+  document.getElementById('japanese-reveal').classList.add('hidden');
+  document.getElementById('reveal-btn').classList.remove('hidden');
+  document.getElementById('rating-buttons').classList.add('hidden');
+  const feedback = document.getElementById('speech-feedback');
+  if (feedback) feedback.classList.add('hidden');
+}
+
+function revealAnswer() {
+  document.getElementById('japanese-reveal').classList.remove('hidden');
+  document.getElementById('reveal-btn').classList.add('hidden');
+  document.getElementById('rating-buttons').classList.remove('hidden');
+  speakCurrent();
+}
+
+function speakCurrent() {
+  const card = currentDeck[currentIndex];
+  speak(card.jp, 1);
+}
+
+function slowSpeak() {
+  const card = currentDeck[currentIndex];
+  speak(card.jp, 0.5);
+}
+
+function soundOut() {
+  const text = currentDeck[currentIndex].jp;
+  let i = 0;
+  function next() {
+    if (i >= text.length) return;
+    const utter = new SpeechSynthesisUtterance(text[i]);
+    utter.lang = 'ja-JP';
+    utter.rate = 0.7;
+    utter.onend = () => {
+      i++;
+      setTimeout(next, 300);
+    };
+    window.speechSynthesis.speak(utter);
+  }
+  window.speechSynthesis.cancel();
+  next();
+}
+
+function speak(text, rate) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ja-JP';
+    utter.rate = rate;
+    utter.pitch = 1;
+    window.speechSynthesis.speak(utter);
+  }
+}
+
+function rateCard(rating) {
+  progress++;
+  updateProgress();
+  currentIndex++;
+  setTimeout(() => loadCard(), 300);
+}
+
+function updateProgress() {
+  const pct = Math.min((progress / 5) * 100, 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = Math.min(progress, 5) + '/5';
+}
+
+function showCelebration() {
+  document.getElementById('celebration').classList.remove('hidden');
+}
+
+function closeCelebration() {
+  document.getElementById('celebration').classList.add('hidden');
+  setMode(currentMode);
+}
+
+function startListening() {
+  const feedback = document.getElementById('speech-feedback');
+  const btn = document.getElementById('mic-btn');
+
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    feedback.textContent = "Speech recognition not available. Just say it out loud — no app needed!";
+    feedback.classList.remove('hidden');
+    return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SpeechRecognition();
+  rec.lang = 'ja-JP';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  btn.textContent = "🔴 Listening...";
+  btn.classList.add('bg-red-600');
+
+  rec.onresult = (e) => {
+    const said = e.results[0][0].transcript;
+    feedback.textContent = "You said: '" + said + "' — Nice try! Keep practicing!";
+    feedback.classList.remove('hidden');
+    btn.textContent = "🎙️ Hold to Speak";
+    btn.classList.remove('bg-red-600');
+  };
+
+  rec.onerror = () => {
+    feedback.textContent = "Couldn't catch that. No worries — just practice aloud!";
+    feedback.classList.remove('hidden');
+    btn.textContent = "🎙️ Hold to Speak";
+    btn.classList.remove('bg-red-600');
+  };
+
+  rec.onend = () => {
+    btn.textContent = "🎙️ Hold to Speak";
+    btn.classList.remove('bg-red-600');
+  };
+
+  rec.start();
+}
+
+setMode('family');
+</script>
+
+</body>
+</html>
